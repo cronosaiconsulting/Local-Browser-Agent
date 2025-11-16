@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  browser-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: local-browser-agent
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DEFAULT_BROWSER=chromium
+      - HEADLESS=true
+      - DEFAULT_TIMEOUT=30000
+      - NAVIGATION_TIMEOUT=30000
+      - JAVASCRIPT_ENABLED=true
+      - ALLOW_DOWNLOADS=false
+      - MAX_CONCURRENT_SESSIONS=5
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - browser-network
+    # Security options
+    security_opt:
+      - seccomp:unconfined
+    # Shared memory size (important for Chrome/Chromium)
+    shm_size: '2gb'
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  browser-network:
+    driver: bridge
