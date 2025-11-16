@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     DEFAULT_TIMEOUT: int = 30000
     NAVIGATION_TIMEOUT: int = 30000
 
-    # Screenshot settings
+    # Screenshot settings (reserved for future use)
+    # Note: SCREENSHOT_QUALITY, MAX_SCREENSHOT_WIDTH, and MAX_SCREENSHOT_HEIGHT
+    # are not currently enforced but reserved for future implementation
     SCREENSHOT_QUALITY: int = 80
     MAX_SCREENSHOT_WIDTH: int = 1920
     MAX_SCREENSHOT_HEIGHT: int = 1080
@@ -28,7 +30,9 @@ class Settings(BaseSettings):
     ALLOW_DOWNLOADS: bool = False
     JAVASCRIPT_ENABLED: bool = True
 
-    # Performance settings
+    # Performance settings (reserved for future use)
+    # Note: MAX_CONCURRENT_SESSIONS is not currently enforced
+    # Consider implementing semaphore-based rate limiting in production
     MAX_CONCURRENT_SESSIONS: int = 5
 
     class Config:

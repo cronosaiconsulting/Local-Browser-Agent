@@ -76,6 +76,22 @@ class ScreenshotResponse(BaseModel):
     error: Optional[str] = None
 
 
+class ClickResponse(BaseModel):
+    """Response model for click operations."""
+    success: bool
+    url: Optional[str] = None
+    title: Optional[str] = None
+    error: Optional[str] = None
+
+
+class FillFormResponse(BaseModel):
+    """Response model for form fill operations."""
+    success: bool
+    url: Optional[str] = None
+    title: Optional[str] = None
+    error: Optional[str] = None
+
+
 class ExtractDataResponse(BaseModel):
     """Response model for data extraction."""
     success: bool

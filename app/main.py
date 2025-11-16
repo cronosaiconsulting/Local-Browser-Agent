@@ -16,7 +16,9 @@ from .models import (
     ScreenshotRequest,
     ScreenshotResponse,
     ClickRequest,
+    ClickResponse,
     FillFormRequest,
+    FillFormResponse,
     ExtractDataRequest,
     ExtractDataResponse,
     ExecuteScriptRequest,
@@ -148,7 +150,7 @@ async def take_screenshot(request: ScreenshotRequest):
         )
 
 
-@app.post("/click")
+@app.post("/click", response_model=ClickResponse)
 async def click_element(request: ClickRequest):
     """
     Navigate to a URL and click an element.
@@ -157,7 +159,7 @@ async def click_element(request: ClickRequest):
         request: Click request containing URL, selector, and options
 
     Returns:
-        Result of the click operation
+        ClickResponse with operation result
     """
     try:
         result = await browser_agent.click_element(
@@ -167,7 +169,7 @@ async def click_element(request: ClickRequest):
             timeout=request.timeout,
             browser_type=settings.DEFAULT_BROWSER
         )
-        return JSONResponse(content=result)
+        return ClickResponse(**result)
     except Exception as e:
         logger.error(f"Click endpoint error: {e}")
         raise HTTPException(
@@ -176,7 +178,7 @@ async def click_element(request: ClickRequest):
         )
 
 
-@app.post("/fill-form")
+@app.post("/fill-form", response_model=FillFormResponse)
 async def fill_form(request: FillFormRequest):
     """
     Fill form fields on a page.
@@ -185,7 +187,7 @@ async def fill_form(request: FillFormRequest):
         request: Form fill request containing URL, fields, and options
 
     Returns:
-        Result of the form fill operation
+        FillFormResponse with operation result
     """
     try:
         result = await browser_agent.fill_form(
@@ -195,7 +197,7 @@ async def fill_form(request: FillFormRequest):
             timeout=request.timeout,
             browser_type=settings.DEFAULT_BROWSER
         )
-        return JSONResponse(content=result)
+        return FillFormResponse(**result)
     except Exception as e:
         logger.error(f"Form fill endpoint error: {e}")
         raise HTTPException(

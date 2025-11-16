@@ -3,8 +3,7 @@
 import asyncio
 import base64
 import logging
-from typing import Dict, Any, Optional, List, Literal
-from datetime import datetime
+from typing import Dict, Any, Optional, Literal
 from contextlib import asynccontextmanager
 
 from playwright.async_api import async_playwright, Browser, BrowserContext, Page, Error as PlaywrightError
@@ -20,8 +19,8 @@ class BrowserAgent:
     def __init__(self):
         self.playwright = None
         self.browsers: Dict[str, Browser] = {}
-        self.sessions: Dict[str, BrowserContext] = {}
         self._lock = asyncio.Lock()
+        self._active_contexts = 0  # Track active browser contexts
 
     async def initialize(self):
         """Initialize the Playwright instance."""
@@ -32,14 +31,6 @@ class BrowserAgent:
     async def shutdown(self):
         """Shutdown all browsers and Playwright."""
         logger.info("Shutting down browser agent...")
-
-        # Close all sessions
-        for session_id, context in list(self.sessions.items()):
-            try:
-                await context.close()
-                logger.info(f"Closed session: {session_id}")
-            except Exception as e:
-                logger.error(f"Error closing session {session_id}: {e}")
 
         # Close all browsers
         for browser_type, browser in list(self.browsers.items()):
@@ -58,7 +49,6 @@ class BrowserAgent:
                 logger.error(f"Error stopping Playwright: {e}")
 
         self.browsers.clear()
-        self.sessions.clear()
 
     async def get_browser(self, browser_type: Literal["chromium", "firefox", "webkit"] = "chromium") -> Browser:
         """Get or create a browser instance."""
@@ -95,17 +85,19 @@ class BrowserAgent:
             accept_downloads=settings.ALLOW_DOWNLOADS,
         )
 
+        self._active_contexts += 1
         try:
             yield context
         finally:
             await context.close()
+            self._active_contexts -= 1
 
     async def navigate(
         self,
         url: str,
         wait_until: Literal["load", "domcontentloaded", "networkidle"] = "load",
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Navigate to a URL and return page information."""
         try:
@@ -149,7 +141,7 @@ class BrowserAgent:
         wait_until: Literal["load", "domcontentloaded", "networkidle"] = "load",
         viewport: Optional[Dict[str, int]] = None,
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Take a screenshot of a URL."""
         try:
@@ -193,7 +185,7 @@ class BrowserAgent:
         selector: str,
         wait_for_selector: bool = True,
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Navigate to URL and click an element."""
         try:
@@ -208,7 +200,11 @@ class BrowserAgent:
                 await page.click(selector)
 
                 # Wait for navigation if it occurs
-                await page.wait_for_load_state("load", timeout=5000)
+                try:
+                    await page.wait_for_load_state("load", timeout=timeout or settings.NAVIGATION_TIMEOUT)
+                except Exception:
+                    # Page might not navigate, continue anyway
+                    pass
 
                 return {
                     "success": True,
@@ -235,7 +231,7 @@ class BrowserAgent:
         fields: Dict[str, str],
         submit_selector: Optional[str] = None,
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Fill form fields on a page."""
         try:
@@ -279,7 +275,7 @@ class BrowserAgent:
         selectors: Dict[str, str],
         wait_until: Literal["load", "domcontentloaded", "networkidle"] = "load",
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Extract data from a page using CSS selectors."""
         try:
@@ -330,7 +326,7 @@ class BrowserAgent:
         url: str,
         script: str,
         timeout: Optional[int] = None,
-        browser_type: str = "chromium"
+        browser_type: Literal["chromium", "firefox", "webkit"] = "chromium"
     ) -> Dict[str, Any]:
         """Execute JavaScript on a page."""
         try:
@@ -360,5 +356,5 @@ class BrowserAgent:
             }
 
     def get_active_sessions_count(self) -> int:
-        """Get the number of active browser sessions."""
-        return len(self.sessions)
+        """Get the number of active browser contexts."""
+        return self._active_contexts
